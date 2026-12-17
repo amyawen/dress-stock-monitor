@@ -1,8 +1,7 @@
 name: Stock monitor
 on:
-  push:
-    paths:
-      - '.github/workflows/stock-check.yml'
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -15,6 +14,7 @@ on:
         default: diagnostic
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: stock-monitor-main
   cancel-in-progress: false
@@ -23,6 +23,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 9
     steps:
+      - name: Require initial diagnostic success
+        if: github.event_name == 'schedule' || inputs.mode == 'alert'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50022237356" --jq '.conclusion')
+          if [ "$result" != "success" ]; then
+            echo 'Initial stock diagnostic has not passed; alerting is paused.'
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -34,7 +44,7 @@ jobs:
       - name: Test logic
         run: python -m unittest -v
       - name: Test notification
-        if: inputs.mode == 'notification' || github.event_name == 'push'
+        if: inputs.mode == 'notification'
         env:
           WATCH_CONFIG: ${{ secrets.WATCH_CONFIG }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
@@ -52,7 +62,7 @@ jobs:
       - name: Check stock
         if: inputs.mode != 'notification'
         env:
-          MODE: ${{ inputs.mode || 'diagnostic' }}
+          MODE: ${{ inputs.mode || 'alert' }}
           WATCH_CONFIG: ${{ secrets.WATCH_CONFIG }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
@@ -62,7 +72,7 @@ jobs:
             python monitor.py
           fi
       - name: Save encrypted state
-        if: always() && github.event_name != 'push' && inputs.mode != 'notification' && inputs.mode != 'diagnostic' && hashFiles('state.enc') != ''
+        if: always() && (github.event_name == 'schedule' || inputs.mode == 'alert') && hashFiles('state.enc') != ''
         uses: actions/cache/save@v4
         with:
           path: state.enc
