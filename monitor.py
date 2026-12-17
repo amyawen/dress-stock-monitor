@@ -160,7 +160,7 @@ def load_config():
         if size not in ('XS','S','M','L','L+') or cup not in ('regular','bigger','any') or length not in ('regular','longer','any','regular_if_offered'):
             raise ValueError('Invalid variant')
         url='https://app.houseofcb.com/'+('product?product_id='+product if product.isdigit() else product)
-        items.append(dict(url=url,label='House of CB dress',size=size,cup=cup,length=length))
+        items.append(dict(url=url,label='House of CB dress',size=size,cup=cup,length='regular_if_offered' if length=='regular' else length))
     if not items or len(items)>100 or len({(i['url'],i['size']) for i in items})!=len(items):
         raise ValueError('Invalid watchlist')
     return f,items
