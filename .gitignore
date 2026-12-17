@@ -1,0 +1,6 @@
+__pycache__/
+state.enc
+state.tmp
+.env
+watchlist.json
+stock-report.json
