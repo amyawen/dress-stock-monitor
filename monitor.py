@@ -219,7 +219,7 @@ def main():
             else:pending.pop(key,None)
         save_state(f,path,pending)
         for message,batch in alert_groups(alerts):
-            notify_push(message)
+            notify_push('Availability seen on cloud storefront; UK stock not verified. Please check the product page before buying.\n\n'+message, title='House of CB – possible restock (UK unverified)')
             for alert in batch:pending[alert['key']]=state[alert['key']]
             save_state(f,path,pending)
     print('Stock check completed.')
