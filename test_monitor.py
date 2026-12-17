@@ -1,0 +1,35 @@
+import unittest
+from monitor import classify,apply_results,variant_key,option_choices,LENGTH_PATTERN,alert_groups,save_state,load_state
+from cryptography.fernet import Fernet
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+class TestMonitor(unittest.TestCase):
+    def test_button_states(self):
+        chosen={'Size S':'true','Regular Cup':'true'}
+        self.assertEqual(classify(chosen,True,False),'available')
+        self.assertEqual(classify(chosen,False,True),'out')
+        self.assertIsNone(classify(chosen,False,False))
+        self.assertIsNone(classify({'Size S':'false'},True,False))
+        self.assertIsNone(classify(chosen,True,True))
+    def test_transitions(self):
+        row={'key':'test','status':'available','checked_at':'now'}
+        s,a=apply_results({},[row]);self.assertEqual(len(a),1)
+        s,a=apply_results(s,[dict(row,status='unverified')]);self.assertFalse(a)
+        s,a=apply_results(s,[row]);self.assertFalse(a)
+        s,a=apply_results(s,[dict(row,status='out')]);self.assertFalse(a)
+        s,a=apply_results(s,[row]);self.assertEqual(len(a),1)
+    def test_normalised_lengths(self):
+        item={'url':'example','size':'S'}
+        self.assertEqual(variant_key(item,'Regular Cup A-C','+2" Longer'),variant_key(item,'Regular cup (A-C)','+5 CM Longer'))
+        self.assertEqual(option_choices(['Regular Length','+2" Longer'],LENGTH_PATTERN,'any'),['Regular Length','+2" Longer'])
+        self.assertEqual(option_choices([],LENGTH_PATTERN,'any'),[None])
+    def test_encrypted_state(self):
+        f=Fernet(Fernet.generate_key())
+        with TemporaryDirectory() as d:
+            p=Path(d)/'state.enc'
+            data={'example product':{'status':'out'}}
+            save_state(f,p,data)
+            self.assertNotIn(b'example product',p.read_bytes())
+            self.assertEqual(load_state(f,p),data)
+if __name__=='__main__': unittest.main()
