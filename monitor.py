@@ -53,7 +53,6 @@ def scan_item(context,item):
         size=page.get_by_role('button',name=f"Size {item['size']}",exact=True)
         size.wait_for(state='visible',timeout=18000)
         reject=page.get_by_role('button',name=re.compile(r'^reject$',re.I))
-        if reject.count() and reject.first.is_visible(): reject.first.click(timeout=3000)
         name=page.get_by_role('heading',level=1).first.inner_text(timeout=8000).strip()
         main=page.get_by_role('main')
         buttons=main.get_by_role('button').all()
@@ -64,6 +63,10 @@ def scan_item(context,item):
         cups=option_choices(labels,r'^(regular|bigger)\s*cup',item['cup'])
         lengths=option_choices(labels,LENGTH_PATTERN,item['length'])
         def close_notice():
+            # Cookie consent can appear after the initial page load or on a retry.
+            if reject.count() and reject.first.is_visible():
+                reject.first.click(timeout=2500)
+                reject.first.wait_for(state='hidden',timeout=3000)
             x=page.get_by_role('button',name='Close general pop up',exact=True)
             if x.count() and x.first.is_visible(): 
                 x.first.click(timeout=2500)
@@ -80,7 +83,17 @@ def scan_item(context,item):
                     x=option(label)
                     if x.count()==1 and x.is_visible():
                         if x.get_attribute('aria-pressed',timeout=1500)=='true': return
-                        x.click(timeout=1500)
+                        # Center the selected control so the sticky header does not
+                        # intercept Playwright's default scroll-and-click.
+                        x.evaluate("(el) => el.scrollIntoView({block: 'center', inline: 'center'})")
+                        try:
+                            x.click(timeout=2000)
+                        except Exception:
+                            # A normal keyboard activation is an accessible fallback.
+                            # Never force-click, and never treat interaction as proof of stock.
+                            close_notice()
+                            if x.get_attribute('aria-pressed',timeout=1000)!='true' and x.is_visible() and x.is_enabled():
+                                x.press('Space',timeout=2000)
                         time.sleep(.6)
                     else:time.sleep(.25)
                 except Exception as e:
