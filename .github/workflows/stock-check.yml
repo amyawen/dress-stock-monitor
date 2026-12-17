@@ -1,5 +1,10 @@
 name: Stock monitor
 on:
+  push:
+    paths:
+      - '.github/workflows/stock-check.yml'
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -7,6 +12,7 @@ on:
         type: choice
         options:
           - diagnostic
+          - alert
           - notification
         default: diagnostic
 permissions:
@@ -48,7 +54,7 @@ jobs:
       - name: Check stock
         if: inputs.mode != 'notification'
         env:
-          MODE: diagnostic
+          MODE: ${{ inputs.mode || 'alert' }}
           WATCH_CONFIG: ${{ secrets.WATCH_CONFIG }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
@@ -58,7 +64,7 @@ jobs:
             python monitor.py
           fi
       - name: Save encrypted state
-        if: ${{ false }}
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'push' || inputs.mode == 'alert') && hashFiles('state.enc') != ''
         uses: actions/cache/save@v4
         with:
           path: state.enc
