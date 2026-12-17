@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - '.github/workflows/stock-check.yml'
+      - 'monitor.py'
   schedule:
     - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
@@ -33,6 +34,11 @@ jobs:
           python-version: '3.12'
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Validate private watchlist
+        env:
+          WATCH_CONFIG: ${{ secrets.WATCH_CONFIG }}
+          WATCH_EXTRA: ${{ secrets.WATCH_EXTRA }}
+        run: python -c "from monitor import load_config; print('Configured products:', len(load_config()[1]))"
       - name: Test logic
         run: python -m unittest -v
       - name: Test notification
