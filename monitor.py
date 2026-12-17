@@ -238,7 +238,22 @@ def main():
             for alert in batch:pending[alert['key']]=state[alert['key']]
             save_state(f,path,pending)
     print('Stock check completed.')
-    if any(r['status']=='unverified' for r in rows):return 2
+    print('Variant checks:', len(rows), '; verified:', sum(r['status']!='unverified' for r in rows), '; unverified:', sum(r['status']=='unverified' for r in rows))
+    positions={(item['url'],item['size']):n for n,item in enumerate(items,1)}
+    issues={}
+    for row in rows:
+        if row['status']!='unverified':continue
+        error=row.get('error','').lower()
+        if 'requested option' in error:reason='requested option not found'
+        elif 'could not select' in error:reason='selection not confirmed'
+        elif 'timeout' in error:reason='page or control timed out'
+        elif error:reason='page or control error'
+        else:reason='stock button state not confirmed'
+        position=positions.get((row['url'],row['size']))
+        issues.setdefault(position,set()).add(reason)
+    for position,reasons in sorted(issues.items()):
+        print(f'Unverified watch entry #{position}: '+', '.join(sorted(reasons)))
+    if issues:return 2
     return 0
 
 if __name__=='__main__':
