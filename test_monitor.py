@@ -24,6 +24,11 @@ class TestMonitor(unittest.TestCase):
         self.assertEqual(variant_key(item,'Regular Cup A-C','+2" Longer'),variant_key(item,'Regular cup (A-C)','+5 CM Longer'))
         self.assertEqual(option_choices(['Regular Length','+2" Longer'],LENGTH_PATTERN,'any'),['Regular Length','+2" Longer'])
         self.assertEqual(option_choices([],LENGTH_PATTERN,'any'),[None])
+    def test_regular_length_if_offered(self):
+        self.assertEqual(option_choices(['Regular Length','+2" Longer'],LENGTH_PATTERN,'regular_if_offered'),['Regular Length'])
+        self.assertEqual(option_choices([],LENGTH_PATTERN,'regular_if_offered'),[None])
+        with self.assertRaises(ValueError):
+            option_choices(['+2" Longer'],LENGTH_PATTERN,'regular_if_offered')
     def test_encrypted_state(self):
         f=Fernet(Fernet.generate_key())
         with TemporaryDirectory() as d:
