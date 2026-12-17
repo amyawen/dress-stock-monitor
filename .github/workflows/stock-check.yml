@@ -39,6 +39,7 @@ jobs:
         if: inputs.mode == 'notification'
         env:
           WATCH_CONFIG: ${{ secrets.WATCH_CONFIG }}
+          WATCH_EXTRA: ${{ secrets.WATCH_EXTRA }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python monitor.py --test-notification
       - name: Install browser
@@ -56,6 +57,7 @@ jobs:
         env:
           MODE: ${{ inputs.mode || 'alert' }}
           WATCH_CONFIG: ${{ secrets.WATCH_CONFIG }}
+          WATCH_EXTRA: ${{ secrets.WATCH_EXTRA }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
           if [ "$MODE" = "diagnostic" ]; then
