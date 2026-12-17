@@ -38,7 +38,8 @@ jobs:
         env:
           WATCH_CONFIG: ${{ secrets.WATCH_CONFIG }}
           WATCH_EXTRA: ${{ secrets.WATCH_EXTRA }}
-        run: python -c "from monitor import load_config; print('Configured products:', len(load_config()[1]))"
+        run: |
+          python -c "from monitor import load_config; items=load_config()[1]; print('Configured products:', len({i['url'] for i in items})); print('Configured product-size entries:', len(items))"
       - name: Test logic
         run: python -m unittest -v
       - name: Test notification
