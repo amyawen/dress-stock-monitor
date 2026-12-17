@@ -1,4 +1,7 @@
 import unittest
+import json
+from unittest.mock import patch
+from monitor import load_config
 from monitor import classify,apply_results,variant_key,option_choices,LENGTH_PATTERN,alert_groups,save_state,load_state
 from cryptography.fernet import Fernet
 from pathlib import Path
@@ -29,6 +32,17 @@ class TestMonitor(unittest.TestCase):
         self.assertEqual(option_choices([],LENGTH_PATTERN,'regular_if_offered'),[None])
         with self.assertRaises(ValueError):
             option_choices(['+2" Longer'],LENGTH_PATTERN,'regular_if_offered')
+    def test_multiple_sizes_for_same_product(self):
+        cfg={'state_key':Fernet.generate_key().decode('ascii'),'items':[['123','S','any','regular_if_offered']]}
+        extra=[['123','XS','bigger','regular']]
+        with patch.dict('os.environ',{'WATCH_CONFIG':json.dumps(cfg),'WATCH_EXTRA':json.dumps(extra)}):
+            _,items=load_config()
+            self.assertEqual([i['size'] for i in items],['S','XS'])
+            self.assertNotEqual(variant_key(items[0],'Bigger Cup','Regular Length'),variant_key(items[1],'Bigger Cup','Regular Length'))
+        with patch.dict('os.environ',{'WATCH_CONFIG':json.dumps(cfg),'WATCH_EXTRA':json.dumps(cfg['items'])}):
+            with self.assertRaises(ValueError):
+                load_config()
+
     def test_encrypted_state(self):
         f=Fernet(Fernet.generate_key())
         with TemporaryDirectory() as d:
