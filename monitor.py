@@ -39,6 +39,9 @@ def apply_results(previous,rows):
 def option_choices(buttons, pattern, preference):
     matching=[b for b in buttons if re.search(pattern,b,re.I)]
     if preference=='any': return matching or [None]
+    if preference=='regular_if_offered':
+        if not matching:return [None]
+        preference='regular'
     exact=[b for b in matching if preference.lower() in b.lower()]
     if not exact: raise ValueError(f'Requested option {preference} not present')
     return exact
@@ -139,7 +142,7 @@ def load_config():
     for product,size,cup,length in cfg['items']:
         if not isinstance(product,str) or not re.fullmatch(r'[a-z0-9-]+',product):
             raise ValueError('Invalid product identifier')
-        if size not in ('XS','S','M','L','L+') or cup not in ('regular','bigger','any') or length not in ('regular','longer','any'):
+        if size not in ('XS','S','M','L','L+') or cup not in ('regular','bigger','any') or length not in ('regular','longer','any','regular_if_offered'):
             raise ValueError('Invalid variant')
         url='https://app.houseofcb.com/'+('product?product_id='+product if product.isdigit() else product)
         items.append(dict(url=url,label='House of CB dress',size=size,cup=cup,length=length))
