@@ -152,7 +152,9 @@ def load_config():
     cfg=json.loads(os.environ['WATCH_CONFIG'])
     f=Fernet(cfg['state_key'].encode('ascii'))
     items=[]
-    for product,size,cup,length in cfg['items']:
+    extra=json.loads(os.environ.get('WATCH_EXTRA') or '[]')
+    if not isinstance(extra,list): raise ValueError('Invalid extra watchlist')
+    for product,size,cup,length in cfg['items']+extra:
         if not isinstance(product,str) or not re.fullmatch(r'[a-z0-9-]+',product):
             raise ValueError('Invalid product identifier')
         if size not in ('XS','S','M','L','L+') or cup not in ('regular','bigger','any') or length not in ('regular','longer','any','regular_if_offered'):
