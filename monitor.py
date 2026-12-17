@@ -161,7 +161,7 @@ def load_config():
             raise ValueError('Invalid variant')
         url='https://app.houseofcb.com/'+('product?product_id='+product if product.isdigit() else product)
         items.append(dict(url=url,label='House of CB dress',size=size,cup=cup,length=length))
-    if not items or len(items)>100 or len({i['url'] for i in items})!=len(items):
+    if not items or len(items)>100 or len({(i['url'],i['size']) for i in items})!=len(items):
         raise ValueError('Invalid watchlist')
     return f,items
 
@@ -188,7 +188,7 @@ def scan_group(items):
         for item in pending:
             retry=scan_item(context,item)
             if retry and all(r['status']!='unverified' for r in retry):
-                rows=[r for r in rows if r['url']!=item['url']]+retry
+                rows=[r for r in rows if (r['url'],r['size'])!=(item['url'],item['size'])]+retry
             else:
                 for row in retry:
                     if row['status']!='unverified' and row.get('key'):
