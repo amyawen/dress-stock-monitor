@@ -38,6 +38,8 @@ class TestMonitor(unittest.TestCase):
         with patch.dict('os.environ',{'WATCH_CONFIG':json.dumps(cfg),'WATCH_EXTRA':json.dumps(extra)}):
             _,items=load_config()
             self.assertEqual([i['size'] for i in items],['S','XS'])
+            self.assertEqual(items[1]['length'],'regular_if_offered')
+            self.assertEqual(items[1]['cup'],'bigger')
             self.assertNotEqual(variant_key(items[0],'Bigger Cup','Regular Length'),variant_key(items[1],'Bigger Cup','Regular Length'))
         with patch.dict('os.environ',{'WATCH_CONFIG':json.dumps(cfg),'WATCH_EXTRA':json.dumps(cfg['items'])}):
             with self.assertRaises(ValueError):
