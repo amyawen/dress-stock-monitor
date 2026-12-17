@@ -1,0 +1,69 @@
+name: Stock monitor
+on:
+  push:
+    paths:
+      - '.github/workflows/stock-check.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Run a dry diagnostic, a live alert check, or test the push channel'
+        type: choice
+        options:
+          - diagnostic
+          - alert
+          - notification
+        default: diagnostic
+permissions:
+  contents: read
+concurrency:
+  group: stock-monitor-main
+  cancel-in-progress: false
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Test logic
+        run: python -m unittest -v
+      - name: Test notification
+        if: inputs.mode == 'notification' || github.event_name == 'push'
+        env:
+          WATCH_CONFIG: ${{ secrets.WATCH_CONFIG }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python monitor.py --test-notification
+      - name: Install browser
+        if: inputs.mode != 'notification'
+        run: python -m playwright install --with-deps chromium
+      - name: Restore encrypted state
+        if: inputs.mode != 'notification'
+        uses: actions/cache/restore@v4
+        with:
+          path: state.enc
+          key: encrypted-state-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: encrypted-state-v1-
+      - name: Check stock
+        if: inputs.mode != 'notification'
+        env:
+          MODE: ${{ inputs.mode || 'diagnostic' }}
+          WATCH_CONFIG: ${{ secrets.WATCH_CONFIG }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          if [ "$MODE" = "diagnostic" ]; then
+            python monitor.py --diagnostic
+          else
+            python monitor.py
+          fi
+      - name: Save encrypted state
+        if: always() && github.event_name != 'push' && inputs.mode != 'notification' && inputs.mode != 'diagnostic' && hashFiles('state.enc') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: state.enc
+          key: encrypted-state-v1-${{ github.run_id }}-${{ github.run_attempt }}
