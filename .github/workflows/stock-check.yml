@@ -4,8 +4,6 @@ on:
     paths:
       - '.github/workflows/stock-check.yml'
       - 'monitor.py'
-  schedule:
-    - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
     inputs:
       mode:
