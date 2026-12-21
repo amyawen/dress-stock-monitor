@@ -49,7 +49,18 @@ jobs:
         run: python monitor.py --test-notification
       - name: Install browser
         if: inputs.mode != 'notification'
-        run: python -m playwright install --with-deps chromium
+        run: |
+          for attempt in 1 2 3; do
+            if python -m playwright install --with-deps chromium; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Browser installation failed after 3 attempts."
+              exit 1
+            fi
+            echo "::warning::Browser installation attempt $attempt failed; retrying."
+            sleep "$((attempt * 10))"
+          done
       - name: Restore encrypted state
         if: inputs.mode != 'notification'
         uses: actions/cache/restore@v4
