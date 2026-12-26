@@ -153,10 +153,21 @@ def load_config():
     f=Fernet(cfg['state_key'].encode('ascii'))
     items=[]
     extra=json.loads(os.environ.get('WATCH_EXTRA') or '[]')
+    excluded=set()
+    # Preserve the legacy list format; an object can also exclude products
+    # from the original private configuration without modifying its state key.
+    if isinstance(extra,dict):
+        if set(extra)!={'add','remove'}: raise ValueError('Invalid watchlist changes')
+        removed=extra['remove']
+        if not isinstance(removed,list) or any(not isinstance(p,str) or not re.fullmatch(r'[a-z0-9-]+',p) for p in removed):
+            raise ValueError('Invalid excluded product identifier')
+        excluded=set(removed)
+        extra=extra['add']
     if not isinstance(extra,list): raise ValueError('Invalid extra watchlist')
     for product,size,cup,length in cfg['items']+extra:
         if not isinstance(product,str) or not re.fullmatch(r'[a-z0-9-]+',product):
             raise ValueError('Invalid product identifier')
+        if product in excluded: continue
         if size not in ('XS','S','M','L','L+') or cup not in ('regular','bigger','any') or length not in ('regular','longer','any','regular_if_offered'):
             raise ValueError('Invalid variant')
         url='https://app.houseofcb.com/'+('product?product_id='+product if product.isdigit() else product)
