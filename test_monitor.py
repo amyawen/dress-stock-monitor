@@ -45,6 +45,16 @@ class TestMonitor(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_config()
 
+    def test_exclusions_preserve_unrelated_variants(self):
+        cfg={'state_key':Fernet.generate_key().decode('ascii'),'items':[['123','S','any','regular'],['456','XS','bigger','longer']]}
+        extra={'remove':['123','789'],'add':[['123','XS','regular','regular'],['789','S','any','regular'],['987','S','any','regular']]}
+        with patch.dict('os.environ',{'WATCH_CONFIG':json.dumps(cfg),'WATCH_EXTRA':json.dumps(extra)}):
+            _,items=load_config()
+            self.assertEqual([(i['url'].split('=')[-1],i['size'],i['cup'],i['length']) for i in items],
+                             [('456','XS','bigger','longer'),('987','S','any','regular_if_offered')])
+        with patch.dict('os.environ',{'WATCH_CONFIG':json.dumps(cfg),'WATCH_EXTRA':json.dumps({'remove':'123','add':[]})}):
+            with self.assertRaises(ValueError):
+                load_config()
     def test_encrypted_state(self):
         f=Fernet(Fernet.generate_key())
         with TemporaryDirectory() as d:
